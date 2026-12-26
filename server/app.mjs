@@ -154,9 +154,10 @@ async function runLiveBscTestnetDemo({ config, transport, amountWei, destination
     const txOverrides = { gasPrice };
 
     const chainNow = Number(latestBlock?.timestamp ?? Math.floor(Date.now() / 1000));
+    const wallNow = Math.floor(Date.now() / 1000);
     const minDelay = Number(minDelayRaw);
-    // Add 12s buffer for 3-hop Nym mixnet propagation so executeAfter >= block.timestamp + minDelay on inclusion
-    const executeAfter = chainNow + minDelay + 12;
+    // Use max(chainNow, wallNow) + 30s buffer so 3-hop Nym mixnet latency never makes executeAfter stale on inclusion
+    const executeAfter = Math.max(chainNow, wallNow) + minDelay + 30;
     const expiresAt = executeAfter + 300;
 
     const intentId = ethers.keccak256(crypto.randomBytes(32));
@@ -197,11 +198,11 @@ async function runLiveBscTestnetDemo({ config, transport, amountWei, destination
     }
 
     // Poll chain block.timestamp until executeAfter elapses (bounded, accounting for Nym latency)
-    const maxWaitDeadline = Date.now() + (minDelay + 45) * 1000;
+    const maxWaitDeadline = Date.now() + (minDelay + 75) * 1000;
     while (Date.now() < maxWaitDeadline) {
       const blk = await provider.getBlock("latest");
       if (blk && Number(blk.timestamp) >= executeAfter) break;
-      await new Promise((r) => setTimeout(r, 2500));
+      await new Promise((r) => setTimeout(r, 3000));
     }
 
     const execTx = await guard.executeIntent(
