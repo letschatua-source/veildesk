@@ -109,7 +109,7 @@ jobs:
           NYM_MODE: socks5
           NYM_SOCKS5_URL: socks5h://127.0.0.1:1080
           FAIL_CLOSED: "true"
-          BSC_TESTNET_RPC: https://data-seed-prebsc-1-s1.bnbchain.org:8545
+          BSC_TESTNET_RPC: https://bsc-testnet-rpc.publicnode.com
           DEPLOYER_PRIVATE_KEY: ${{ secrets.DEPLOYER_PRIVATE_KEY }}
           AGENT_ADDRESS: ${{ secrets.AGENT_ADDRESS }}
           MIN_TRANCHE_DELAY_SEC: ${{ inputs.min_tranche_delay_sec }}

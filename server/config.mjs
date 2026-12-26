@@ -1,7 +1,7 @@
 export const DEFAULT_CONFIG = {
   port: 4180,
   host: "127.0.0.1",
-  bscTestnetRpc: "https://data-seed-prebsc-1-s1.bnbchain.org:8545",
+  bscTestnetRpc: "https://bsc-testnet-rpc.publicnode.com",
   bscTestnetChainId: 97,
   nearIntentsBaseUrl: "https://1click.chaindefuser.com",
   ipEchoUrl: "https://api.ipify.org?format=json",
