@@ -18,6 +18,11 @@ on:
         required: false
         type: string
         default: "10"
+      existing_router_address:
+        description: "Optional already-deployed MockIntentSettlementRouter address to reuse"
+        required: false
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -113,6 +118,8 @@ jobs:
           DEPLOYER_PRIVATE_KEY: ${{ secrets.DEPLOYER_PRIVATE_KEY }}
           AGENT_ADDRESS: ${{ secrets.AGENT_ADDRESS }}
           MIN_TRANCHE_DELAY_SEC: ${{ inputs.min_tranche_delay_sec }}
+          EXISTING_ROUTER_ADDRESS: ${{ inputs.existing_router_address }}
+          MIN_GAS_PRICE_GWEI: "3"
           ENFORCE_ROUTER_WHITELIST: "true"
         run: npm run deploy:bsc-testnet
 

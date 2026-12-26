@@ -78,12 +78,23 @@ async function main() {
       throw new Error(`Refusing deploy: expected BSC Testnet chainId 97, got ${network.chainId}`);
     }
 
-    console.log(`Deploying MockIntentSettlementRouter to BSC Testnet via ${transport.mode}...`);
-    const routerFactory = new ethers.ContractFactory(routerArtifact.abi, routerArtifact.bytecode, wallet);
-    const router = await routerFactory.deploy();
-    await router.waitForDeployment();
-    const routerAddress = await router.getAddress();
-    const routerTxHash = router.deploymentTransaction()?.hash || null;
+    const minGasPrice = ethers.parseUnits(process.env.MIN_GAS_PRICE_GWEI || "3", "gwei");
+    const feeData = await provider.getFeeData();
+    const gasPrice = feeData.gasPrice && feeData.gasPrice > minGasPrice ? feeData.gasPrice : minGasPrice;
+    const txOverrides = { gasPrice };
+
+    let routerAddress = (process.env.EXISTING_ROUTER_ADDRESS || "").trim();
+    let routerTxHash = null;
+    if (routerAddress) {
+      console.log(`Reusing existing MockIntentSettlementRouter at ${routerAddress}`);
+    } else {
+      console.log(`Deploying MockIntentSettlementRouter to BSC Testnet via ${transport.mode} (gasPrice=${ethers.formatUnits(gasPrice, "gwei")} gwei)...`);
+      const routerFactory = new ethers.ContractFactory(routerArtifact.abi, routerArtifact.bytecode, wallet);
+      const router = await routerFactory.deploy(txOverrides);
+      await router.waitForDeployment();
+      routerAddress = await router.getAddress();
+      routerTxHash = router.deploymentTransaction()?.hash || null;
+    }
 
     const agentAddress = process.env.AGENT_ADDRESS || wallet.address;
     const maxPerIntentWei = ethers.parseEther(process.env.MAX_PER_INTENT_BNB || "0.25");
@@ -91,7 +102,7 @@ async function main() {
     const minDelaySec = BigInt(process.env.MIN_TRANCHE_DELAY_SEC || "30");
     const enforceWhitelist = process.env.ENFORCE_ROUTER_WHITELIST !== "false";
 
-    console.log(`Deploying ConfidentialIntentGuard to BSC Testnet via ${transport.mode}...`);
+    console.log(`Deploying ConfidentialIntentGuard to BSC Testnet via ${transport.mode} (gasPrice=${ethers.formatUnits(gasPrice, "gwei")} gwei)...`);
     const guardFactory = new ethers.ContractFactory(guardArtifact.abi, guardArtifact.bytecode, wallet);
     const guard = await guardFactory.deploy(
       wallet.address,
@@ -99,14 +110,15 @@ async function main() {
       maxPerIntentWei,
       dailyLimitWei,
       minDelaySec,
-      enforceWhitelist
+      enforceWhitelist,
+      txOverrides
     );
     await guard.waitForDeployment();
     const guardAddress = await guard.getAddress();
     const guardTxHash = guard.deploymentTransaction()?.hash || null;
 
     // Whitelist MockIntentSettlementRouter on the Guard
-    const whitelistTx = await guard.setDepositRouter(routerAddress, true);
+    const whitelistTx = await guard.setDepositRouter(routerAddress, true, txOverrides);
     await whitelistTx.wait();
 
     // Optionally fund Guard treasury + Sandbox Agent gas so live Judge Sandbox demos work out-of-the-box
@@ -119,7 +131,7 @@ async function main() {
     const reserveGasWei = ethers.parseEther("0.005");
 
     if (treasuryFundWei > 0n && remainingAfterDeploy > treasuryFundWei + reserveGasWei) {
-      const fundTx = await guard.fundTreasury({ value: treasuryFundWei });
+      const fundTx = await guard.fundTreasury({ value: treasuryFundWei, ...txOverrides });
       await fundTx.wait();
       treasuryFundTxHash = fundTx.hash;
     }
@@ -130,7 +142,7 @@ async function main() {
       agentAddress.toLowerCase() !== wallet.address.toLowerCase() &&
       remainingAfterTreasury > agentFundWei + reserveGasWei
     ) {
-      const agTx = await wallet.sendTransaction({ to: agentAddress, value: agentFundWei });
+      const agTx = await wallet.sendTransaction({ to: agentAddress, value: agentFundWei, ...txOverrides });
       await agTx.wait();
       agentFundTxHash = agTx.hash;
     }
