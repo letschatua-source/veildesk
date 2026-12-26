@@ -3,6 +3,7 @@ import dns from "node:dns";
 import http from "node:http";
 import https from "node:https";
 import net from "node:net";
+import zlib from "node:zlib";
 import { SocksProxyAgent } from "socks-proxy-agent";
 
 export const DEFAULT_BOOTSTRAP_ALLOWLIST = Object.freeze([
@@ -176,6 +177,10 @@ function requestViaSocksAgent(url, init, agent, timeoutMs) {
   const requestFn = parsed.protocol === "https:" ? ORIGINAL_HTTPS_REQUEST : ORIGINAL_HTTP_REQUEST;
   const method = (init?.method || "GET").toUpperCase();
   const headers = normalizeHeaders(init?.headers);
+  for (const k of Object.keys(headers)) {
+    if (k.toLowerCase() === "accept-encoding") delete headers[k];
+  }
+  headers["accept-encoding"] = "identity";
   const body = init?.body ? (Buffer.isBuffer(init.body) ? init.body : Buffer.from(String(init.body), "utf8")) : null;
   if (body && !headers["content-length"] && !headers["Content-Length"]) {
     headers["content-length"] = String(body.byteLength);
@@ -219,12 +224,21 @@ function requestViaSocksAgent(url, init, agent, timeoutMs) {
         res.on("error", finishReject);
         res.on("aborted", () => finishReject(new Error("SOCKS5 mixnet response stream aborted")));
         res.on("end", () => {
+          let bodyBuffer = Buffer.concat(chunks);
+          const enc = String(res.headers?.["content-encoding"] || "").toLowerCase().trim();
+          try {
+            if (enc === "gzip") bodyBuffer = zlib.gunzipSync(bodyBuffer);
+            else if (enc === "br") bodyBuffer = zlib.brotliDecompressSync(bodyBuffer);
+            else if (enc === "deflate") bodyBuffer = zlib.inflateSync(bodyBuffer);
+          } catch (zErr) {
+            return finishReject(new Error(`SOCKS5 mixnet response decompression failed (${enc}): ${zErr.message}`));
+          }
           finishResolve(
             createResponseObject({
               status: res.statusCode || 0,
-              statusText: res.statusMessage || "",
+              statusText: res.statusText || "",
               headers: res.headers,
-              bodyBuffer: Buffer.concat(chunks),
+              bodyBuffer,
             })
           );
         });

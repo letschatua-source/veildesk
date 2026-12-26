@@ -121,11 +121,17 @@ async function runLiveBscTestnetDemo({ config, transport, amountWei, destination
       body,
     });
     const text = await res.text();
+    const cleanHeaders = {};
+    for (const [k, v] of res.headers.entries()) {
+      const lk = k.toLowerCase();
+      if (lk === "content-encoding" || lk === "content-length" || lk === "transfer-encoding") continue;
+      cleanHeaders[lk] = v;
+    }
     return {
       statusCode: res.status,
       statusMessage: res.statusText || "",
-      headers: Object.fromEntries(res.headers.entries()),
-      body: Buffer.from(text, "utf8"),
+      headers: cleanHeaders,
+      body: new Uint8Array(Buffer.from(text, "utf8")),
     };
   };
 
