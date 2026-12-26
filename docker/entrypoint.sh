@@ -3,6 +3,7 @@ set -euo pipefail
 
 NYM_ID="${NYM_CLIENT_ID:-veildesk}"
 NYM_PORT="${NYM_SOCKS5_PORT:-1080}"
+APP_PORT="${PORT:-4180}"
 WARMUP_MAX_SEC="${WARMUP_MAX_SEC:-25}"
 NYM_PROVIDER="${NYM_PROVIDER:-}"
 FALLBACK_NYM_PROVIDER="BLi6E7FJe9vs2xtuaK7TEWspkf2WQoiyH1gy5fWrT4P5.3VHEiZTHNx8j7T34vyuyvnEne3Cn6dUeowcmpkgPSohC@5kkm8izPLTckhzeLUdB4sRbRCTfG6RH8sBWAAPtDT3YW"
@@ -26,6 +27,25 @@ cleanup() {
   fi
 }
 trap cleanup EXIT INT TERM
+
+# Start the HTTP API FIRST (strictly fail-closed on PORT) so Render/Docker port scanners
+# always lock onto APP_PORT (HTTP) rather than NYM_PORT (SOCKS5).
+echo "[veildesk] Launching VeilDesk server first on ${HOST:-0.0.0.0}:${APP_PORT} (FAIL_CLOSED=${FAIL_CLOSED}, NYM_SOCKS5_URL=${NYM_SOCKS5_URL})..."
+node server/app.mjs &
+NODE_PID=$!
+
+for i in $(seq 1 20); do
+  if ! kill -0 "${NODE_PID}" 2>/dev/null; then
+    echo "[veildesk] ERROR: VeilDesk Node server exited early during boot."
+    wait "${NODE_PID}"
+    exit 1
+  fi
+  if nc -z 127.0.0.1 "${APP_PORT}" >/dev/null 2>&1; then
+    echo "[veildesk] VeilDesk HTTP server bound on port ${APP_PORT} (${i}s)."
+    break
+  fi
+  sleep 1
+done
 
 if [ ! -f "${HOME}/.nym/socks5-clients/${NYM_ID}/config/config.toml" ]; then
   if [ -z "${NYM_PROVIDER}" ]; then
@@ -53,7 +73,7 @@ if [ ! -f "${HOME}/.nym/socks5-clients/${NYM_ID}/config/config.toml" ]; then
 
   echo "[veildesk] Initializing nym-socks5-client id=${NYM_ID} provider=${NYM_PROVIDER}..."
   if ! nym-socks5-client init --id "${NYM_ID}" --provider "${NYM_PROVIDER}" --port "${NYM_PORT}"; then
-    echo "[veildesk] WARN: nym-socks5-client init failed; continuing strictly fail-closed."
+    echo "[veildesk] WARN: nym-socks5-client init failed; API remains strictly fail-closed."
   fi
 fi
 
@@ -66,12 +86,12 @@ if [ -f "${HOME}/.nym/socks5-clients/${NYM_ID}/config/config.toml" ]; then
   elapsed=0
   until nc -z 127.0.0.1 "${NYM_PORT}" >/dev/null 2>&1; do
     if ! kill -0 "${NYM_PID}" 2>/dev/null; then
-      echo "[veildesk] WARN: nym-socks5-client exited during warmup. Starting API strictly fail-closed."
+      echo "[veildesk] WARN: nym-socks5-client exited during warmup. API remains strictly fail-closed."
       NYM_PID=""
       break
     fi
     if [ "${elapsed}" -ge "${WARMUP_MAX_SEC}" ]; then
-      echo "[veildesk] WARN: Nym SOCKS5 warmup exceeded ${WARMUP_MAX_SEC}s; launching API strictly fail-closed (HTTP 503 until ready)."
+      echo "[veildesk] WARN: Nym SOCKS5 warmup exceeded ${WARMUP_MAX_SEC}s; API remains fail-closed until ready."
       break
     fi
     sleep 1
@@ -79,7 +99,4 @@ if [ -f "${HOME}/.nym/socks5-clients/${NYM_ID}/config/config.toml" ]; then
   done
 fi
 
-echo "[veildesk] Launching VeilDesk server (FAIL_CLOSED=${FAIL_CLOSED}, NYM_SOCKS5_URL=${NYM_SOCKS5_URL})..."
-node server/app.mjs &
-NODE_PID=$!
 wait "${NODE_PID}"

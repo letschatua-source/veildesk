@@ -13,6 +13,7 @@ export const DEFAULT_BOOTSTRAP_ALLOWLIST = Object.freeze([
 ]);
 
 const LOOPBACK_HOSTS = new Set(["127.0.0.1", "::1", "[::1]", "localhost"]);
+const BIND_ANY_HOSTS = new Set(["0.0.0.0", "::"]);
 
 export class MixnetFailClosedError extends Error {
   constructor(message, { flowName, url, socks5Url, cause } = {}) {
@@ -368,7 +369,12 @@ export function installLeakGuard({
   }
 
   const guardedDnsLookup = (hostname, ...rest) => {
-    if (AUDIT_DIRECT_ALS.getStore() === true || isHostAllowlisted(hostname, allowlist)) {
+    const normalizedHost = String(hostname || "").trim();
+    if (
+      AUDIT_DIRECT_ALS.getStore() === true ||
+      isHostAllowlisted(hostname, allowlist) ||
+      BIND_ANY_HOSTS.has(normalizedHost)
+    ) {
       return ORIGINAL_DNS_LOOKUP(hostname, ...rest);
     }
     const cb = rest[rest.length - 1];

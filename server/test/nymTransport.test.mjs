@@ -190,6 +190,26 @@ describe("MixnetTransport & Unspoofable Socket/DNS LeakGuard", () => {
     assert.match(hashIp("203.0.113.42"), /^sha256:[a-f0-9]{12}$/);
   });
 
+  it("allows http.Server.listen on 0.0.0.0 under LeakGuard while still blocking outbound fetch to 0.0.0.0", async () => {
+    const ledger = new FlowLedger();
+    installLeakGuard({ ledger });
+    const srv = http.createServer((_req, res) => res.end("ok"));
+    try {
+      await new Promise((resolve, reject) => {
+        srv.once("error", reject);
+        srv.listen(0, "0.0.0.0", resolve);
+      });
+      assert.ok(srv.address().port > 0);
+      await assert.rejects(
+        () => globalThis.fetch("http://0.0.0.0:1/"),
+        (err) => err instanceof ClearnetBypassBlockedError && err.code === "CLEARNET_BYPASS_BLOCKED"
+      );
+    } finally {
+      await new Promise((resolve) => srv.close(resolve));
+      uninstallLeakGuard();
+    }
+  });
+
   it("fails closed in mixfetch mode and publishes honest planned adapter descriptor", async () => {
     const transport = new MixnetTransport({ mode: "mixfetch", failClosed: true });
     await assert.rejects(
