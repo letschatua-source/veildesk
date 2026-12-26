@@ -1,0 +1,124 @@
+name: Nym Live Routing Report & Optional BSC Testnet Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      capture_nym_report:
+        description: "Run live nym-socks5-client (v2026.24-kyoto) and capture redacted NYM_ROUTING_REPORT.md artifact"
+        required: true
+        type: boolean
+        default: true
+      deploy_bsc_testnet:
+        description: "Deploy ConfidentialIntentGuard + MockIntentSettlementRouter to BSC Testnet (97) via Nym (requires DEPLOYER_PRIVATE_KEY secret)"
+        required: true
+        type: boolean
+        default: false
+      min_tranche_delay_sec:
+        description: "minTrancheDelaySec for Guard deploy (10s allows 1-click commit+execute in Judge Sandbox HTTP timeout)"
+        required: false
+        type: string
+        default: "10"
+
+permissions:
+  contents: read
+
+env:
+  NYM_RELEASE_TAG: nym-binaries-v2026.24-kyoto
+  NYM_PORT: "1080"
+
+jobs:
+  nym-and-deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Compile contracts & run unit tests
+        run: |
+          npm run compile
+          npm test
+
+      - name: Download & start nym-socks5-client (Linux x86-64 ELF)
+        run: |
+          set -euo pipefail
+          curl -fsSL "https://github.com/nymtech/nym/releases/download/${NYM_RELEASE_TAG}/nym-socks5-client" \
+            -o /usr/local/bin/nym-socks5-client
+          chmod 755 /usr/local/bin/nym-socks5-client
+
+          PROVIDER="$(node -e '
+            fetch("https://validator.nymtech.net/api/v1/nym-nodes/described", { signal: AbortSignal.timeout(10000) })
+              .then((r) => r.ok ? r.json() : Promise.reject(new Error("HTTP " + r.status)))
+              .then((d) => {
+                const list = Array.isArray(d) ? d : (d?.data || []);
+                const nr = list.find((n) => n?.description?.declared_role?.exit_nr && n?.description?.network_requester?.address)
+                  || list.find((n) => n?.description?.network_requester?.address);
+                if (nr?.description?.network_requester?.address) process.stdout.write(nr.description.network_requester.address);
+              })
+              .catch(() => {});
+          ' || true)"
+          if [ -z "${PROVIDER}" ]; then
+            PROVIDER="BLi6E7FJe9vs2xtuaK7TEWspkf2WQoiyH1gy5fWrT4P5.3VHEiZTHNx8j7T34vyuyvnEne3Cn6dUeowcmpkgPSohC@5kkm8izPLTckhzeLUdB4sRbRCTfG6RH8sBWAAPtDT3YW"
+          fi
+          echo "Using Nym provider: ${PROVIDER}"
+          nym-socks5-client init --id veildesk --provider "${PROVIDER}" --port "${NYM_PORT}"
+          nohup nym-socks5-client run --id veildesk > /tmp/nym-socks5.log 2>&1 &
+          echo "NYM_PID=$!" >> "$GITHUB_ENV"
+
+          for i in $(seq 1 45); do
+            if nc -z 127.0.0.1 "${NYM_PORT}" >/dev/null 2>&1; then
+              echo "Nym SOCKS5 listening on 127.0.0.1:${NYM_PORT} after ${i}s"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "::warning::Nym SOCKS5 did not bind within 45s; tailing log"
+          tail -n 30 /tmp/nym-socks5.log || true
+          exit 1
+
+      - name: Capture live Nym routing report (redacted IP only)
+        if: ${{ inputs.capture_nym_report }}
+        env:
+          NYM_MODE: socks5
+          NYM_SOCKS5_URL: socks5h://127.0.0.1:1080
+          FAIL_CLOSED: "true"
+        run: npm run routing-report
+
+      - name: Upload redacted routing report artifact
+        if: ${{ inputs.capture_nym_report }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: veildesk-nym-routing-report
+          path: |
+            NYM_ROUTING_REPORT.md
+            reports/routing-evidence.json
+          retention-days: 30
+
+      - name: Deploy to BSC Testnet (97) via Nym SOCKS5 (optional)
+        if: ${{ inputs.deploy_bsc_testnet }}
+        env:
+          NYM_MODE: socks5
+          NYM_SOCKS5_URL: socks5h://127.0.0.1:1080
+          FAIL_CLOSED: "true"
+          BSC_TESTNET_RPC: https://data-seed-prebsc-1-s1.bnbchain.org:8545
+          DEPLOYER_PRIVATE_KEY: ${{ secrets.DEPLOYER_PRIVATE_KEY }}
+          AGENT_ADDRESS: ${{ secrets.AGENT_ADDRESS }}
+          MIN_TRANCHE_DELAY_SEC: ${{ inputs.min_tranche_delay_sec }}
+          ENFORCE_ROUTER_WHITELIST: "true"
+        run: npm run deploy:bsc-testnet
+
+      - name: Stop Nym client
+        if: always()
+        run: |
+          if [ -n "${NYM_PID:-}" ]; then
+            kill "${NYM_PID}" 2>/dev/null || true
+          fi

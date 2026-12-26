@@ -1,0 +1,31 @@
+{
+  "name": "veildesk",
+  "version": "0.1.0",
+  "description": "Fail-Closed Mixnet-Protected Confidential Agent Treasury & Private Intent Desk for BNB Chain (NEAR Intents + Nym)",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "compile": "node contracts/scripts/compile.mjs",
+    "test": "node --test contracts/test/ConfidentialIntentGuard.test.mjs server/test/nymTransport.test.mjs server/test/nearIntents.test.mjs",
+    "test:contracts": "node --test contracts/test/ConfidentialIntentGuard.test.mjs",
+    "test:server": "node --test server/test/nymTransport.test.mjs server/test/nearIntents.test.mjs",
+    "routing-report": "node server/routingReport.mjs",
+    "start": "node server/app.mjs",
+    "deploy:bsc-testnet": "node contracts/scripts/deploy-bsc-testnet.mjs"
+  },
+  "dependencies": {
+    "@ethereumjs/common": "^10.2.0",
+    "@ethereumjs/evm": "^10.2.0",
+    "@ethereumjs/tx": "^10.2.0",
+    "@ethereumjs/util": "^10.2.0",
+    "@ethereumjs/vm": "^10.2.0",
+    "ethers": "^6.18.0",
+    "socks-proxy-agent": "^10.1.0"
+  },
+  "devDependencies": {
+    "solc": "0.8.30"
+  }
+}

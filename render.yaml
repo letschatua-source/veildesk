@@ -1,0 +1,34 @@
+services:
+  - type: web
+    name: veildesk-nym-sidecar
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      - key: HOST
+        value: "0.0.0.0"
+      - key: PORT
+        value: "4180"
+      - key: NYM_MODE
+        value: "socks5"
+      - key: NYM_SOCKS5_URL
+        value: "socks5h://127.0.0.1:1080"
+      - key: NYM_PROVIDER
+        value: "" # Optional override; entrypoint auto-discovers live Network Requester from validator.nymtech.net
+      - key: WARMUP_MAX_SEC
+        value: "25"
+      - key: FAIL_CLOSED
+        value: "true"
+      - key: ALLOW_DIAGNOSTIC_CLEARNET_BENCHMARK
+        value: "false"
+      - key: BSC_TESTNET_RPC
+        value: "https://data-seed-prebsc-1-s1.bnbchain.org:8545"
+      - key: NEAR_INTENTS_JWT
+        sync: false
+      - key: SANDBOX_AGENT_PRIVATE_KEY
+        sync: false
+      - key: GUARD_CONTRACT_ADDRESS
+        sync: false
+      - key: ROUTER_CONTRACT_ADDRESS
+        sync: false

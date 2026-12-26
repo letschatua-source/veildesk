@@ -1,0 +1,120 @@
+{
+  "contractName": "MockIntentSettlementRouter",
+  "compiler": "solc 0.8.30+commit.73712a01.Emscripten.clang",
+  "evmVersion": "shanghai",
+  "optimizer": {
+    "enabled": true,
+    "runs": 200
+  },
+  "abi": [
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "sender",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "amountWei",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "timestamp",
+          "type": "uint256"
+        }
+      ],
+      "name": "FundsReceived",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "bytes32",
+          "name": "intentId",
+          "type": "bytes32"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "caller",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "amountWei",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "timestamp",
+          "type": "uint256"
+        }
+      ],
+      "name": "TestnetIntentSettled",
+      "type": "event"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes32",
+          "name": "intentId",
+          "type": "bytes32"
+        }
+      ],
+      "name": "settleIntent",
+      "outputs": [],
+      "stateMutability": "payable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes32",
+          "name": "",
+          "type": "bytes32"
+        }
+      ],
+      "name": "settledAmounts",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "totalSettledWei",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "stateMutability": "payable",
+      "type": "receive"
+    }
+  ],
+  "bytecode": "0x6080604052348015600e575f5ffd5b506101e38061001c5f395ff3fe608060405260043610610036575f3560e01c806359c3669e146100915780637bf8bb88146100ce578063a8ec0843146100e3575f5ffd5b3661008d573460015f82825461004c9190610171565b90915550506040805134815242602082015233917f363f315f930a17d1266b86a20d6dd34b1cfbc5a9db9f13a65d06a689c3a2af8a910160405180910390a2005b5f5ffd5b34801561009c575f5ffd5b506100bc6100ab366004610196565b5f6020819052908152604090205481565b60405190815260200160405180910390f35b6100e16100dc366004610196565b6100f8565b005b3480156100ee575f5ffd5b506100bc60015481565b5f8181526020819052604081208054349290610115908490610171565b925050819055503460015f82825461012d9190610171565b909155505060408051348152426020820152339183917fc7ca1dfa52169c28c46174f65c32bec28a81d8fca8c013ba834e9ee234a87287910160405180910390a350565b8082018082111561019057634e487b7160e01b5f52601160045260245ffd5b92915050565b5f602082840312156101a6575f5ffd5b503591905056fea2646970667358221220487ffe7d9aef6039167ccadaa454c6001dde194ec0f9d47d8a6c96799cacc6f464736f6c634300081e0033",
+  "deployedBytecode": "0x608060405260043610610036575f3560e01c806359c3669e146100915780637bf8bb88146100ce578063a8ec0843146100e3575f5ffd5b3661008d573460015f82825461004c9190610171565b90915550506040805134815242602082015233917f363f315f930a17d1266b86a20d6dd34b1cfbc5a9db9f13a65d06a689c3a2af8a910160405180910390a2005b5f5ffd5b34801561009c575f5ffd5b506100bc6100ab366004610196565b5f6020819052908152604090205481565b60405190815260200160405180910390f35b6100e16100dc366004610196565b6100f8565b005b3480156100ee575f5ffd5b506100bc60015481565b5f8181526020819052604081208054349290610115908490610171565b925050819055503460015f82825461012d9190610171565b909155505060408051348152426020820152339183917fc7ca1dfa52169c28c46174f65c32bec28a81d8fca8c013ba834e9ee234a87287910160405180910390a350565b8082018082111561019057634e487b7160e01b5f52601160045260245ffd5b92915050565b5f602082840312156101a6575f5ffd5b503591905056fea2646970667358221220487ffe7d9aef6039167ccadaa454c6001dde194ec0f9d47d8a6c96799cacc6f464736f6c634300081e0033",
+  "bytecodeBytes": 511,
+  "compiledAt": "2026-12-26T08:19:02.940Z"
+}

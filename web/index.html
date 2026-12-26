@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VeilDesk — Fail-Closed Confidential Agent Treasury (BNB Chain)</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo-mark">V</div>
+        <div>
+          <h1>VeilDesk</h1>
+          <p class="subtitle">Fail-Closed Mixnet-Protected Confidential Agent Treasury &amp; Private Intent Desk · BNB Chain</p>
+        </div>
+      </div>
+      <div class="status-strip" id="statusStrip">
+        <span class="pill pill-neutral" id="pillEvm">EVM: SANDBOX</span>
+        <span class="pill pill-warn" id="pillNym">NYM: CHECKING...</span>
+        <span class="pill pill-neutral" id="pillJwt">1CLICK JWT: CHECKING...</span>
+        <span class="pill pill-neutral" id="pillTransport">TRANSPORT: CHECKING...</span>
+      </div>
+    </header>
+
+    <div id="warmupBanner" class="demo-banner hidden"></div>
+
+    <section class="hero-bar">
+      <div>
+        <h2>Judge Sandbox Walkthrough</h2>
+        <p class="muted">
+          No MetaMask or extension required. Executes real <code>ConfidentialIntentGuard.sol</code> + <code>MockIntentSettlementRouter.sol</code> bytecode
+          (local <code>@ethereumjs/vm</code> or live BSC Testnet 97 via Nym when configured), computes uneven anti-correlation tranches, and verifies
+          unspoofable socket/DNS leak guards live.
+          <strong>3-Layer Privacy Split:</strong> Guard hides destination pre-execution + enforces spend/TTL caps · NEAR Intents <code>basic</code> breaks cross-chain recipient linkage · Nym hides network IP/metadata.
+        </p>
+      </div>
+      <div class="hero-actions">
+        <button id="btnDemoRun" class="btn btn-primary">Run 1-Click Judge Sandbox Demo</button>
+        <button id="btnRefreshAudit" class="btn btn-ghost">Refresh Audit</button>
+      </div>
+    </section>
+
+    <div id="demoBanner" class="demo-banner hidden"></div>
+
+    <main class="grid">
+      <!-- Panel 1: Confidential Intent Builder -->
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <span class="panel-index">01</span>
+            <h3>Confidential Intent Builder</h3>
+          </div>
+          <span class="pill pill-neutral" id="nearBadge">NEAR 1Click API</span>
+        </div>
+
+        <div class="form-grid">
+          <label>
+            Origin Asset (BSC)
+            <select id="originAsset">
+              <option value="nep141:bnb.omdep.near" data-decimals="18">BNB (BSC Native · 18d)</option>
+            </select>
+          </label>
+          <label>
+            Destination Asset (Cross-Chain)
+            <select id="destAsset">
+              <option value="nep141:eth-0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48.omft.near">USDC (Ethereum)</option>
+            </select>
+          </label>
+          <label>
+            Amount (Origin Units)
+            <input id="amountInput" type="text" inputmode="decimal" value="0.10" />
+          </label>
+          <label>
+            Tranches (Anti-Correlation Split)
+            <input id="trancheCount" type="number" min="1" max="10" value="3" />
+          </label>
+          <label>
+            Confidentiality Mode
+            <select id="confidentiality">
+              <option value="public" selected>public (Requires Nym SOCKS5)</option>
+              <option value="basic">basic (Requires Nym + Partner JWT)</option>
+              <option value="advanced">advanced (Requires Nym + Partner JWT)</option>
+            </select>
+          </label>
+          <label>
+            Min Tranche Delay (sec)
+            <input id="minDelaySec" type="number" min="0" max="86400" value="30" />
+          </label>
+        </div>
+
+        <div class="btn-row">
+          <button id="btnBuildTranches" class="btn btn-secondary">Plan Uneven Tranches</button>
+          <button id="btnFetchQuote" class="btn btn-secondary">Fetch Live 1Click Quote</button>
+        </div>
+
+        <div id="quoteOutput" class="code-box muted">Strict fail-closed mode: /api/tokens and /api/quote return HTTP 503 MIXNET_FAIL_CLOSED until nym-socks5-client is ready on loopback 127.0.0.1:1080.</div>
+        <div id="trancheTableWrap" class="table-wrap"></div>
+      </section>
+
+      <!-- Panel 2: On-Chain BSC Policy Guard -->
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <span class="panel-index">02</span>
+            <h3>On-Chain BSC Policy Guard</h3>
+          </div>
+          <span class="pill pill-sandbox" id="guardBadge">Guard + Testnet Router</span>
+        </div>
+
+        <div class="kv-grid">
+          <div class="kv">
+            <span class="k">Pre-Execution Privacy</span>
+            <span class="v">Salted Commitment Binding depositAddress + Metadata</span>
+          </div>
+          <div class="kv">
+            <span class="k">Policy Enforced</span>
+            <span class="v">Per-Intent Cap · Commit &amp; Exec 24h · expiresAt TTL</span>
+          </div>
+          <div class="kv">
+            <span class="k">Queue &amp; Safety</span>
+            <span class="v">CEI · nonReentrant · 64-Slot Auto-Prune · Kill-Switch</span>
+          </div>
+          <div class="kv">
+            <span class="k">BSC Testnet Live Probe</span>
+            <span class="v" id="bscProbeVal">Pending demo run</span>
+          </div>
+        </div>
+
+        <div id="contractTrace" class="trace-list">
+          <p class="muted">Run the 1-Click Judge Sandbox Demo to execute <code>ConfidentialIntentGuard</code> + <code>MockIntentSettlementRouter</code> bytecode (or live BSC Testnet 97 txs via Nym when configured).</p>
+        </div>
+      </section>
+
+      <!-- Panel 3: Nym Mixnet Fail-Closed Monitor -->
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <span class="panel-index">03</span>
+            <h3>Nym Mixnet Fail-Closed Monitor</h3>
+          </div>
+          <span class="pill pill-ok" id="bypassBadge">LeakGuard Ready</span>
+        </div>
+
+        <div class="kv-grid">
+          <div class="kv">
+            <span class="k">SOCKS5 Endpoint (Loopback)</span>
+            <span class="v mono" id="nymProxyUrl">socks5h://127.0.0.1:1080</span>
+          </div>
+          <div class="kv">
+            <span class="k">Daemon / Warmup State</span>
+            <span class="v" id="nymStatusDetail">Checking...</span>
+          </div>
+          <div class="kv">
+            <span class="k">LeakGuard (fetch + http + dns + tcp)</span>
+            <span class="v" id="leakGuardSummary">Not tested yet</span>
+          </div>
+          <div class="kv">
+            <span class="k">Bootstrap Allowlist</span>
+            <span class="v mono" id="allowlistVal">validator.nymtech.net, 127.0.0.1, ::1, localhost</span>
+          </div>
+        </div>
+
+        <div id="auditTestsWrap" class="table-wrap"></div>
+        <div id="ledgerWrap" class="table-wrap"></div>
+      </section>
+
+      <!-- Panel 4: Track Evidence & Export -->
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <span class="panel-index">04</span>
+            <h3>Track Evidence &amp; Export</h3>
+          </div>
+          <button id="btnCopyReport" class="btn btn-ghost btn-sm">Copy Markdown</button>
+        </div>
+
+        <div class="rubric-row">
+          <span class="pill pill-live">NEAR Intents ($10k)</span>
+          <span class="pill pill-live">Nym ($10k)</span>
+          <span class="pill pill-neutral">Redacted IP + Sidecar Kit</span>
+        </div>
+
+        <pre id="reportViewer" class="report-pre">Loading NYM_ROUTING_REPORT.md...</pre>
+      </section>
+    </main>
+  </div>
+
+  <script src="/app.js" type="module"></script>
+</body>
+</html>

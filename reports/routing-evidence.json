@@ -1,0 +1,194 @@
+{
+  "generatedAt": "2026-12-26T07:23:18.005Z",
+  "failClosedEnabled": true,
+  "nymProxy": {
+    "url": "socks5h://127.0.0.1:1080",
+    "host": "127.0.0.1",
+    "port": 1080,
+    "reachable": false,
+    "status": "PENDING_NYM_DAEMON"
+  },
+  "mixFetchAdapter": {
+    "package": "@nymproject/mix-fetch",
+    "status": "PLANNED_BROWSER_ADAPTER_NOT_INSTALLED_IN_NODE_BACKEND",
+    "mode": "mixfetch",
+    "failClosed": true,
+    "preferredGateway": null,
+    "hiddenService": false,
+    "allowedDomains": [
+      "data-seed-prebsc-1-s1.bnbchain.org",
+      "1click.chaindefuser.com",
+      "api.ipify.org"
+    ],
+    "clearnetFallback": false,
+    "note": "Browser/Wasm adapter config only; Node backend routes via socks-proxy-agent over loopback socks5h:// to enforce remote DNS resolution."
+  },
+  "flowBreakdown": [
+    {
+      "flow": "BSC Testnet JSON-RPC (eth_blockNumber / eth_chainId / eth_getBalance / eth_call)",
+      "host": "data-seed-prebsc-1-s1.bnbchain.org",
+      "policy": "MixnetTransport (socks5h:// loopback)",
+      "clearnetAllowed": false,
+      "status": "FAIL_CLOSED_READY (PENDING_NYM_DAEMON)"
+    },
+    {
+      "flow": "NEAR Intents 1Click Tokens (GET /v0/tokens)",
+      "host": "1click.chaindefuser.com",
+      "policy": "MixnetTransport (socks5h:// loopback)",
+      "clearnetAllowed": false,
+      "status": "FAIL_CLOSED_READY (PENDING_NYM_DAEMON)"
+    },
+    {
+      "flow": "NEAR Intents 1Click Quote (POST /v0/quote)",
+      "host": "1click.chaindefuser.com",
+      "policy": "MixnetTransport (socks5h:// loopback)",
+      "clearnetAllowed": false,
+      "status": "FAIL_CLOSED_READY (PENDING_NYM_DAEMON)"
+    },
+    {
+      "flow": "NEAR Intents 1Click Status (GET /v0/status)",
+      "host": "1click.chaindefuser.com",
+      "policy": "MixnetTransport (socks5h:// loopback)",
+      "clearnetAllowed": false,
+      "status": "FAIL_CLOSED_READY (PENDING_NYM_DAEMON)"
+    },
+    {
+      "flow": "IP Echo Check",
+      "host": "api.ipify.org",
+      "policy": "MixnetTransport (socks5h:// loopback)",
+      "clearnetAllowed": false,
+      "status": "PENDING_NYM_DAEMON"
+    },
+    {
+      "flow": "Clearnet Bootstrap Exception",
+      "host": "validator.nymtech.net, 127.0.0.1, ::1, localhost",
+      "policy": "Explicit LeakGuard Allowlist",
+      "clearnetAllowed": true,
+      "status": "ALLOWLISTED"
+    }
+  ],
+  "ipComparison": {
+    "endpoint": "https://api.ipify.org?format=json",
+    "ipDiffersFromClearnet": null,
+    "clearnet": {
+      "ok": true,
+      "redactedIp": "PENDING_CI_CAPTURE",
+      "ipHash": "PENDING_CI_CAPTURE",
+      "latencyMs": 367.2,
+      "error": null
+    },
+    "nym": {
+      "ok": false,
+      "redactedIp": null,
+      "ipHash": null,
+      "latencyMs": null,
+      "status": "PENDING_NYM_DAEMON",
+      "error": "Local Nym SOCKS5 daemon not reachable"
+    }
+  },
+  "bypassAudit": {
+    "allPassed": true,
+    "totalLeakedPackets": 0,
+    "allowlist": [
+      "validator.nymtech.net",
+      "127.0.0.1",
+      "::1",
+      "localhost"
+    ],
+    "preExistingGuardPreserved": false,
+    "tests": [
+      {
+        "name": "Dead SOCKS5 proxy fail-closed test",
+        "target": "https://example.com",
+        "proxyUrl": "socks5h://127.0.0.1:19999",
+        "passed": true,
+        "errorCode": "MIXNET_FAIL_CLOSED",
+        "errorMessage": "Nym SOCKS5 proxy unreachable at socks5h://127.0.0.1:19999 for flow \"audit_dead_proxy_test\" (example.com). Fail-closed policy aborted request with ZERO clearnet fallback.",
+        "leakedBytes": 0
+      },
+      {
+        "name": "Unguarded globalThis.fetch leak-guard intercept",
+        "target": "https://example.com",
+        "passed": true,
+        "errorCode": "CLEARNET_BYPASS_BLOCKED",
+        "leakedBytes": 0
+      },
+      {
+        "name": "Unguarded node:https.request leak-guard intercept",
+        "target": "https://example.com",
+        "passed": true,
+        "errorCode": "CLEARNET_BYPASS_BLOCKED",
+        "leakedBytes": 0
+      },
+      {
+        "name": "Unguarded node:http.get leak-guard intercept",
+        "target": "http://example.com",
+        "passed": true,
+        "errorCode": "CLEARNET_BYPASS_BLOCKED",
+        "leakedBytes": 0
+      },
+      {
+        "name": "Unguarded dns.promises.lookup leak-guard intercept",
+        "target": "example.com",
+        "passed": true,
+        "errorCode": "CLEARNET_BYPASS_BLOCKED",
+        "leakedBytes": 0
+      },
+      {
+        "name": "Unguarded dns.lookup leak-guard intercept",
+        "target": "example.com",
+        "passed": true,
+        "errorCode": "CLEARNET_BYPASS_BLOCKED",
+        "leakedBytes": 0
+      },
+      {
+        "name": "Unguarded net.Socket.connect leak-guard intercept",
+        "target": "tcp://example.com:443",
+        "passed": true,
+        "errorCode": "CLEARNET_BYPASS_BLOCKED",
+        "leakedBytes": 0
+      }
+    ]
+  },
+  "benchmark": {
+    "clearnet": [
+      {
+        "flow": "BSC Testnet RPC (eth_blockNumber)",
+        "target": "data-seed-prebsc-1-s1.bnbchain.org",
+        "ok": true,
+        "latencyMs": 1127.3,
+        "detail": "chainId=97, block=150686222"
+      },
+      {
+        "flow": "NEAR 1Click /v0/tokens",
+        "target": "1click.chaindefuser.com",
+        "ok": true,
+        "latencyMs": 433.1,
+        "detail": "235 total, 9 BSC active"
+      },
+      {
+        "flow": "NEAR 1Click /v0/quote (dry)",
+        "target": "1click.chaindefuser.com",
+        "ok": true,
+        "latencyMs": 458.8,
+        "detail": "0.1 BNB -> 45.956996 USDC (est 42s)"
+      }
+    ],
+    "nym": []
+  },
+  "ledgerSummary": {
+    "total": 12,
+    "blockedLeaks": 6,
+    "failClosedBlocks": 1,
+    "byOutcome": {
+      "BLOCKED_FAIL_CLOSED": 1,
+      "BLOCKED_CLEARNET_LEAK": 6,
+      "OK_BASELINE": 5
+    },
+    "byTransport": {
+      "nym_socks5 (socks5h://127.0.0.1:19999)": 1,
+      "direct_blocked": 6,
+      "diagnostic_clearnet_baseline": 5
+    }
+  }
+}
