@@ -98,6 +98,32 @@ async function main() {
   const whitelistTx = await guard.setDepositRouter(routerAddress, true);
   await whitelistTx.wait();
 
+  // Optionally fund Guard treasury + Sandbox Agent gas so live Judge Sandbox demos work out-of-the-box
+  const treasuryFundWei = ethers.parseEther(process.env.TREASURY_FUND_BNB || "0.02");
+  const agentFundWei = ethers.parseEther(process.env.AGENT_GAS_FUND_BNB || "0.02");
+  let treasuryFundTxHash = null;
+  let agentFundTxHash = null;
+
+  const remainingAfterDeploy = await provider.getBalance(wallet.address);
+  const reserveGasWei = ethers.parseEther("0.005");
+
+  if (treasuryFundWei > 0n && remainingAfterDeploy > treasuryFundWei + reserveGasWei) {
+    const fundTx = await guard.fundTreasury({ value: treasuryFundWei });
+    await fundTx.wait();
+    treasuryFundTxHash = fundTx.hash;
+  }
+
+  const remainingAfterTreasury = await provider.getBalance(wallet.address);
+  if (
+    agentFundWei > 0n &&
+    agentAddress.toLowerCase() !== wallet.address.toLowerCase() &&
+    remainingAfterTreasury > agentFundWei + reserveGasWei
+  ) {
+    const agTx = await wallet.sendTransaction({ to: agentAddress, value: agentFundWei });
+    await agTx.wait();
+    agentFundTxHash = agTx.hash;
+  }
+
   console.log(
     JSON.stringify(
       {
@@ -111,6 +137,8 @@ async function main() {
         routerAddress,
         routerTxHash,
         whitelistTxHash: whitelistTx.hash,
+        treasuryFundTxHash,
+        agentFundTxHash,
       },
       null,
       2
