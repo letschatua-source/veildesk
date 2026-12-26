@@ -144,13 +144,19 @@ async function runLiveBscTestnetDemo({ config, transport, amountWei, destination
     const wallet = new ethers.Wallet(config.sandboxAgentPrivateKey, provider);
     const guard = new ethers.Contract(config.deployedGuardAddress, guardArtifact.abi, wallet);
 
-    const [latestBlock, minDelayRaw] = await Promise.all([
+    const [latestBlock, minDelayRaw, feeData] = await Promise.all([
       provider.getBlock("latest"),
       guard.minTrancheDelaySec(),
+      provider.getFeeData(),
     ]);
+    const minGasPrice = ethers.parseUnits("3", "gwei");
+    const gasPrice = feeData.gasPrice && feeData.gasPrice > minGasPrice ? feeData.gasPrice : minGasPrice;
+    const txOverrides = { gasPrice };
+
     const chainNow = Number(latestBlock?.timestamp ?? Math.floor(Date.now() / 1000));
     const minDelay = Number(minDelayRaw);
-    const executeAfter = chainNow + minDelay + 2;
+    // Add 12s buffer for 3-hop Nym mixnet propagation so executeAfter >= block.timestamp + minDelay on inclusion
+    const executeAfter = chainNow + minDelay + 12;
     const expiresAt = executeAfter + 300;
 
     const intentId = ethers.keccak256(crypto.randomBytes(32));
@@ -164,7 +170,7 @@ async function runLiveBscTestnetDemo({ config, transport, amountWei, destination
       salt,
     });
 
-    const commitTx = await guard.commitIntent(intentId, commitment, clampedAmountWei, executeAfter, expiresAt);
+    const commitTx = await guard.commitIntent(intentId, commitment, clampedAmountWei, executeAfter, expiresAt, txOverrides);
     await commitTx.wait();
 
     if (minDelay > 20) {
@@ -190,19 +196,20 @@ async function runLiveBscTestnetDemo({ config, transport, amountWei, destination
       };
     }
 
-    // Poll chain block.timestamp until executeAfter elapses (bounded)
-    const maxWaitDeadline = Date.now() + (minDelay + 25) * 1000;
+    // Poll chain block.timestamp until executeAfter elapses (bounded, accounting for Nym latency)
+    const maxWaitDeadline = Date.now() + (minDelay + 45) * 1000;
     while (Date.now() < maxWaitDeadline) {
       const blk = await provider.getBlock("latest");
       if (blk && Number(blk.timestamp) >= executeAfter) break;
-      await new Promise((r) => setTimeout(r, 2000));
+      await new Promise((r) => setTimeout(r, 2500));
     }
 
     const execTx = await guard.executeIntent(
       intentId,
       config.deployedRouterAddress,
       saltedMetadataHash,
-      salt
+      salt,
+      txOverrides
     );
     await execTx.wait();
 
