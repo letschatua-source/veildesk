@@ -38,6 +38,13 @@ Or deploy directly via **`render.yaml`** (free-tier Docker Blueprint). Set optio
 - `NEAR_INTENTS_JWT` (enables live `confidentiality: "basic" | "advanced"` quotes)
 - `SANDBOX_AGENT_PRIVATE_KEY` + `GUARD_CONTRACT_ADDRESS` + `ROUTER_CONTRACT_ADDRESS` (switches `/api/demo-run` to live BSC Testnet `97` txs routed through Nym with clickable BscScan links)
 
+## Live Deployment (BSC Testnet Chain ID `97` + Render Nym Sidecar)
+- **Live Interactive App (Render Docker + live `nym-socks5-client` sidecar):** https://veildesk-nym-sidecar.onrender.com
+- **`ConfidentialIntentGuard.sol` (BSC Testnet `97`):** [`0x4614e59f7f3572dBdAF519FB96DBA00DFfc97822`](https://testnet.bscscan.com/address/0x4614e59f7f3572dBdAF519FB96DBA00DFfc97822) · Deploy TX [`0xa104490a...88b2781`](https://testnet.bscscan.com/tx/0xa104490aa58ccd5b6edd0ab0d872d70a9c85f790e6d22ae5b8d44e38e88b2781)
+- **`MockIntentSettlementRouter.sol` (BSC Testnet `97`):** [`0xd0E563a44E33BdA9e0aE19adEe5Efbc911e86d3a`](https://testnet.bscscan.com/address/0xd0E563a44E33BdA9e0aE19adEe5Efbc911e86d3a)
+- **Router Whitelist TX:** [`0x17409867...36c85d72`](https://testnet.bscscan.com/tx/0x174098673da7ee68870f2207604f620bdbdcb85079081e6bc3e0f3bc36c85d72) · **Treasury Funded (`0.02 tBNB`):** [`0x35ea0978...48676bc4`](https://testnet.bscscan.com/tx/0x35ea0978221e685f36953ffb0ec1193aabd8b28cf1ce004f630afb4b48676bc4)
+- *(All 4 deployment & setup transactions were broadcast strictly over `nym-socks5-client` on `127.0.0.1:1080` with `FAIL_CLOSED=true`.)*
+
 ## BSC Testnet Deployment (Chain ID 97)
 ```bash
 # With nym-socks5-client active and a funded testnet key:

@@ -29,6 +29,6 @@ services:
       - key: SANDBOX_AGENT_PRIVATE_KEY
         sync: false
       - key: GUARD_CONTRACT_ADDRESS
-        sync: false
+        value: "0x4614e59f7f3572dBdAF519FB96DBA00DFfc97822"
       - key: ROUTER_CONTRACT_ADDRESS
-        sync: false
+        value: "0xd0E563a44E33BdA9e0aE19adEe5Efbc911e86d3a"
